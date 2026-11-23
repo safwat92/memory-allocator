@@ -54,8 +54,9 @@ void *MemoryAllocator::allocate(size_t bytes)
 
 void MemoryAllocator::deallocate(void *p)
 {
-    if (p == nullptr) return;
-    
+    if (p == nullptr)
+        return;
+
     for (auto &block : v)
     {
         if (block.address == p && !block.isFree)
@@ -109,17 +110,68 @@ void MemoryAllocator::dumpMemory()
     for (size_t i = 0; i < v.size(); i++)
     {
         size_t offset = static_cast<byte *>(v[i].address) - heap;
-        cout << "  Block: " << i << " | offset: " << offset 
-        << " | size: " << v[i].size <<
-        " | Address: " << v[i].address <<
-        " | status: " << (v[i].isFree ? "Free" : "Used") <<  endl;
+        cout << "  Block: " << i << " | offset: " << offset
+             << " | size: " << v[i].size << " | Address: " << v[i].address << " | status: " << (v[i].isFree ? "Free" : "Used") << endl;
 
-        if (v[i].isFree) {
+        if (v[i].isFree)
+        {
             totalFree += v[i].size;
-            if (v[i].size > largestFree) largestFree = v[i].size;
+            if (v[i].size > largestFree)
+                largestFree = v[i].size;
         }
-
     }
 
-    cout << "Total free: " << totalFree << "B | Largest Free block: " << largestFree << "B\n"; 
+    cout << "Total free: " << totalFree << "B | Largest Free block: " << largestFree << "B\n";
+}
+
+void *MemoryAllocator::reallocate(void *p, size_t new_size)
+{
+    for (size_t i = 0; i < v.size(); i++)
+    {
+        // check if block free
+        if (p == v[i].address && !v[i].isFree)
+        {
+            if (new_size <= v[i].size)
+                return nullptr;
+
+            // check if the next block is empty
+            if (i + 1 < v.size() && v[i + 1].isFree)
+            {
+                // check if the next block have the needed size exactly
+                if (v[i + 1].size == new_size - v[i].size)
+                {
+                    // increase current block size & remove the next block
+                    v[i].size += v[i + 1].size;
+                    v.erase(v.begin() + i + 1);
+                    return v[i].address;
+                }
+                else if (v[i + 1].size > new_size - v[i].size)
+                {
+                    // if the next block has greater block size than needed, add the needed size to current
+                    // block , and substract it from the next block
+                    size_t diff = new_size - v[i].size;
+                    v[i].size += diff;
+                    v[i + 1].size -= diff;
+                    v[i + 1].address = static_cast<byte *>(v[i + 1].address) + diff;
+                    return v[i].address;
+                }
+            }
+
+            // if there is no free blocks found next to current block, allocate a new block, and
+            // copy the data into the new allocated address
+            void *new_block = allocate(new_size);
+            // no enough space in the heap
+            if (new_block == nullptr)
+                return nullptr;
+
+            std::memcpy(new_block, p, v[i].size);
+
+            // deallocate the old block
+            deallocate(p);
+
+            return new_block;
+        }
+    }
+
+    return nullptr;
 }

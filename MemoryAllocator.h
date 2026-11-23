@@ -26,6 +26,8 @@ public:
 
     void coalesce();
 
+    void* reallocate(void* p, size_t new_size);
+
     void dumpMemory();
 
     void reset();
