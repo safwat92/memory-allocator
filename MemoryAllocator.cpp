@@ -15,7 +15,7 @@ void *MemoryAllocator::allocate(size_t bytes)
     {
         if (!v[i].isFree || v[i].size < bytes)
             continue;
-
+                
         void *address = v[i].address;
         size_t size = v[i].size;
 
@@ -69,20 +69,19 @@ void MemoryAllocator::coalesce()
 {
     // this function merges any free blocks staying side by side into one block; instead
     // of reserving new block
-    for (size_t i = 0; i < v.size(); i++)
-    {
-        for (size_t j = i + 1; j < v.size();)
-        {
-            void *expectedAddress = static_cast<byte *>(v[i].address) + v[i].size;
-            if (v[i].isFree && v[j].isFree && v[j].address == expectedAddress)
-            {
-                v[i].size += v[j].size;
-                v.erase(v.begin() + j);
-            }
-            else
-            {
-                j++;
-            }
+    if (v.size() < 2) return;
+
+    std::sort(v.begin(), v.end(), [](const MemoryBlock& a, const MemoryBlock& b) {
+        return a.address < b.address;
+    });
+
+    for (int i = 0; i < v.size() - 1;) {
+        void* expectedAddress = static_cast<byte*>(v[i].address + v[i].size);
+        if (v[i].isFree && v[i + 1].isFree && v[i + 1].address == expectedAddress) {
+            v[i].size += v[i + 1].size;
+            v.erase(v.begin() + i + 1);
+        } else {
+            i++;
         }
     }
 }
