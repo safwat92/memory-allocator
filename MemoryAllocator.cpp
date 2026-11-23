@@ -1,21 +1,21 @@
+#include <iostream>
 #include "MemoryAllocator.h"
 
 void *MemoryAllocator::allocate(size_t bytes)
 {
-    // this function checks if there any free blocks that can reserve instead of 
+    // this function checks if there any free blocks that can reserve instead of
     // reserving a new memory block, if dind't find any it reserves a new block, calculate
     // address and amount of memory used
 
     if (bytes <= 0)
         return nullptr;
 
-
     // check for free blocks
-    for (int i = 0; i < v.size(); i++)
+    for (size_t i = 0; i < v.size(); i++)
     {
         if (!v[i].isFree || v[i].size < bytes)
             continue;
-                
+
         void *address = v[i].address;
         size_t size = v[i].size;
 
@@ -34,8 +34,8 @@ void *MemoryAllocator::allocate(size_t bytes)
         void *newAddress = static_cast<byte *>(address) + bytes;
         size_t newSize = size - bytes;
 
-        // create new block with the remaining size
-        v.push_back({newAddress, newSize, true});
+        // create new block with the remaining size in the next position in vector
+        v.insert(v.begin() + i + 1, {newAddress, newSize, true});
 
         return address;
     }
@@ -54,6 +54,8 @@ void *MemoryAllocator::allocate(size_t bytes)
 
 void MemoryAllocator::deallocate(void *p)
 {
+    if (p == nullptr) return;
+    
     for (auto &block : v)
     {
         if (block.address == p && !block.isFree)
@@ -69,18 +71,22 @@ void MemoryAllocator::coalesce()
 {
     // this function merges any free blocks staying side by side into one block; instead
     // of reserving new block
-    if (v.size() < 2) return;
+    if (v.size() < 2)
+        return;
 
-    std::sort(v.begin(), v.end(), [](const MemoryBlock& a, const MemoryBlock& b) {
-        return a.address < b.address;
-    });
+    std::sort(v.begin(), v.end(), [](const MemoryBlock &a, const MemoryBlock &b)
+              { return a.address < b.address; });
 
-    for (int i = 0; i < v.size() - 1;) {
-        void* expectedAddress = static_cast<byte*>(v[i].address + v[i].size);
-        if (v[i].isFree && v[i + 1].isFree && v[i + 1].address == expectedAddress) {
+    for (size_t i = 0; i < v.size() - 1;)
+    {
+        void *expectedAddress = static_cast<byte *>(v[i].address) + v[i].size;
+        if (v[i].isFree && v[i + 1].isFree && v[i + 1].address == expectedAddress)
+        {
             v[i].size += v[i + 1].size;
             v.erase(v.begin() + i + 1);
-        } else {
+        }
+        else
+        {
             i++;
         }
     }
@@ -91,4 +97,29 @@ void MemoryAllocator::reset()
     memset(heap, 0, sizeof(heap));
     v.clear();
     used = 0;
+}
+
+void MemoryAllocator::dumpMemory()
+{
+    std::cout << "=== Memory Map (Used: " << used << " / " << BUFFER_SIZE << " bytes) ===\n";
+
+    size_t totalFree = 0;
+    size_t largestFree = 0;
+
+    for (size_t i = 0; i < v.size(); i++)
+    {
+        size_t offset = static_cast<byte *>(v[i].address) - heap;
+        cout << "  Block: " << i << " | offset: " << offset 
+        << " | size: " << v[i].size <<
+        " | Address: " << v[i].address <<
+        " | status: " << (v[i].isFree ? "Free" : "Used") <<  endl;
+
+        if (v[i].isFree) {
+            totalFree += v[i].size;
+            if (v[i].size > largestFree) largestFree = v[i].size;
+        }
+
+    }
+
+    cout << "Total free: " << totalFree << "B | Largest Free block: " << largestFree << "B\n"; 
 }

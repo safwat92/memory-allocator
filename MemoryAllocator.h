@@ -26,5 +26,7 @@ public:
 
     void coalesce();
 
+    void dumpMemory();
+
     void reset();
 };
