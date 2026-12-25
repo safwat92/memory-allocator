@@ -5,6 +5,27 @@ static char memory_pool[POOL_SIZE];
 static size_t used = 0;
 block_header_t *head = NULL;
 
+static void* create_block(size_t size, block_header_t* prev)
+{
+    size_t total_size = sizeof(block_header_t) + size;
+    if (total_size > POOL_SIZE - used)
+        return NULL;
+
+    block_header_t *new_block = (block_header_t *)(memory_pool + used);
+    new_block->size = size;
+    new_block->is_free = false;
+    new_block->next = NULL;
+
+    if (prev == NULL) {
+        head = new_block;
+    } else {
+        prev->next = new_block;
+    }
+
+    used += total_size;
+    return (void *)(new_block + 1);
+}
+
 void *allocate(size_t size)
 {
     if (size == 0)
@@ -12,18 +33,7 @@ void *allocate(size_t size)
 
     if (head == NULL)
     {
-        size_t total_size = sizeof(block_header_t) + size;
-        if (total_size > POOL_SIZE - used)
-            return NULL;
-
-        block_header_t *new_block = (block_header_t *)(memory_pool + used);
-        new_block->size = size;
-        new_block->is_free = false;
-        new_block->next = NULL;
-        head = new_block;
-
-        used += total_size;
-        return (void *)(new_block + 1);
+        return create_block(size, NULL);
     }
 
     block_header_t *curr = head;
@@ -40,18 +50,7 @@ void *allocate(size_t size)
 
     if (curr == NULL)
     {
-        size_t total_size = sizeof(block_header_t) + size;
-        if (total_size > POOL_SIZE - used)
-            return NULL;
-
-        block_header_t *new_block = (block_header_t *)(memory_pool + used);
-        new_block->size = size;
-        new_block->is_free = false;
-        new_block->next = NULL;
-        prev->next = new_block;
-
-        used += total_size;
-        return (void *)(new_block + 1);
+        return create_block(size, prev);
     }
 
     if (curr->size >= size + sizeof(block_header_t) + 1)
@@ -69,6 +68,20 @@ void *allocate(size_t size)
 
     curr->is_free = false;
     return (void *)(curr + 1);
+}
+
+void coalesce() {
+    block_header_t* curr = head;
+    while (curr != NULL && curr->next != NULL) {
+
+        if (curr->is_free && curr->next->is_free) {
+            curr->size += curr->next->size + sizeof(block_header_t);
+            curr->next = curr->next->next;
+        } else {
+             curr = curr->next;
+        }
+
+    }
 }
 
 void deallocate(void *p)
