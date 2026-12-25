@@ -2,6 +2,13 @@
 
 A simple, lightweight heap memory allocator implemented in C from scratch using a static memory pool and an **in-band singly linked list** to manage metadata and allocations without relying on external dynamic structures.
 
+## Why I Built This (Learning Goals)
+
+This is an educational project built to dive deeper into how computers manage memory under the hood in Computer Science—specifically exploring:
+- The practical difference between **Stack** and **Heap** memory.
+- How memory layouts and segments are organized in a process.
+- How dynamic memory allocators (like `malloc` and `free`) track, split, and reuse raw bytes using pointer arithmetic and metadata headers.
+
 ## Evolution: Out-of-Band to In-Band
 
 This project started as a C++ prototype using an **out-of-band** approach, where block metadata (`address`, `size`, `isFree`) was tracked externally in a `std::vector<MemoryBlock>`.
@@ -14,7 +21,7 @@ In the current C implementation, the allocator was redesigned to use **in-band m
 | :--- | :--- | :--- |
 | **Metadata Storage** | External `std::vector` on the system heap | Embedded `block_header_t` inside `memory_pool` |
 | **Self-Contained** | No (depends on `std::vector` allocations) | Yes (zero external heap usage) |
-| **Deallocation** | $O(N)$ linear search + `std::sort` in `coalesce` | $O(1)$ header lookup via pointer arithmetic |
+| **Deallocation** | $O(N)$ linear search + $O(N \log N)$ `std::sort` in `coalesce` | $O(1)$ header lookup via pointer arithmetic ($O(N)$ total with `coalesce()`) |
 | **Memory Layout** | Contiguous payloads only | `[Header][Payload][Header][Payload]...` |
 
 ## How It Works
