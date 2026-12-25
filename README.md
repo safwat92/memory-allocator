@@ -2,6 +2,21 @@
 
 A simple, lightweight heap memory allocator implemented in C from scratch using a static memory pool and an **in-band singly linked list** to manage metadata and allocations without relying on external dynamic structures.
 
+## Evolution: Out-of-Band to In-Band
+
+This project started as a C++ prototype using an **out-of-band** approach, where block metadata (`address`, `size`, `isFree`) was tracked externally in a `std::vector<MemoryBlock>`.
+
+While functional, that design had a major flaw: a memory allocator shouldn't rely on the standard library's heap (`std::vector` resizing, inserting, sorting, and erasing) to manage its own memory.
+
+In the current C implementation, the allocator was redesigned to use **in-band metadata**, embedding each block's header directly inside the static `memory_pool` right before its payload:
+
+| Aspect | Old Prototype (C++ / Out-of-Band) | Current Version (C / In-Band) |
+| :--- | :--- | :--- |
+| **Metadata Storage** | External `std::vector` on the system heap | Embedded `block_header_t` inside `memory_pool` |
+| **Self-Contained** | No (depends on `std::vector` allocations) | Yes (zero external heap usage) |
+| **Deallocation** | $O(N)$ linear search + `std::sort` in `coalesce` | $O(1)$ header lookup via pointer arithmetic |
+| **Memory Layout** | Contiguous payloads only | `[Header][Payload][Header][Payload]...` |
+
 ## How It Works
 
 Instead of tracking allocated memory with an external array or vector, this allocator stores each block's metadata (`block_header_t`) directly inside the memory pool immediately before its payload:
@@ -37,7 +52,7 @@ block_header_t*     void* (returned to user)
 
 ## Future Improvements
 
-- Add **8-byte / 16-byte memory alignment** for allocated payloads.
-- Upgrade to a **doubly linked list** (or boundary tags) to achieve **O(1)** bidirectional coalescing during `deallocate`.
-- Add **thread safety** using a `pthread_mutex_t` lock around allocator operations.
-- Implement `reallocate` and `callocate` equivalents.
+-  Add **8-byte / 16-byte memory alignment** for allocated payloads.
+-  Upgrade to a **doubly linked list** (or boundary tags) to achieve **O(1)** bidirectional coalescing during `deallocate`.
+-  Add **thread safety** using a `pthread_mutex_t` lock around allocator operations.
+-  Implement `reallocate` and `callocate` equivalents (porting the `reallocate` logic from the original prototype).
