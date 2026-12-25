@@ -15,4 +15,5 @@ typedef struct block_header_t {
 static void* create_block(size_t size, block_header_t* prev);
 void* allocate(size_t size);
 void deallocate(void* p);
+void coalesce();
 void print_blocks();

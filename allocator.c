@@ -91,6 +91,8 @@ void deallocate(void *p)
 
     block_header_t *block_header_addr = (block_header_t *)p - 1;
     block_header_addr->is_free = true;
+
+    coalesce();
 }
 
 void print_blocks()
