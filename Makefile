@@ -1,13 +1,27 @@
-CXX = g++
-CXXFLAGS = -std=c++17 -Wall -Wextra -g
-TARGET = main
-SRCS = main.cpp MemoryAllocator.cpp
+CC      := clang
+CFLAGS  := -std=c11
+SAN     := -fsanitize=address,undefined
+
+TARGET  := a.out
+SRCS    := main.c allocator.c
+OBJS    := $(SRCS:.c=.o)
+
+.PHONY: all run debug clean
 
 all: $(TARGET)
+
+$(TARGET): $(OBJS)
+	$(CC) $(CFLAGS) -o $@ $^
+
+%.o: %.c allocator.h
+	$(CC) $(CFLAGS) -c $< -o $@
+
+run: $(TARGET)
 	./$(TARGET)
 
-$(TARGET): $(SRCS) MemoryAllocator.h
-	$(CXX) $(CXXFLAGS) $(SRCS) -o $(TARGET)
+debug: CFLAGS += $(SAN)
+debug: clean $(TARGET)
+	./$(TARGET)
 
 clean:
-	rm -f $(TARGET)
+	rm -f $(OBJS) $(TARGET)
