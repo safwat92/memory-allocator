@@ -4,10 +4,10 @@ A simple, lightweight heap memory allocator implemented in C from scratch using 
 
 ## Why I Built This (Learning Goals)
 
-This is an educational project built to dive deeper into how computers manage memory under the hood in Computer Science—specifically exploring:
+This project is built purely for learning and hands-on experience rather than as a production-ready or professional-standard allocator, and it remains open to experimentation and future improvements. The goal was to dive deeper into how computers manage memory under the hood in Computer Science—specifically exploring:
 - The practical difference between **Stack** and **Heap** memory.
 - How memory layouts and segments are organized in a process.
-- How dynamic memory allocators (like `malloc` and `free`) track, split, and reuse raw bytes using pointer arithmetic and metadata headers.
+- How dynamic memory allocators like `malloc` and `free` track, split, and reuse raw bytes using pointer arithmetic and metadata headers.
 
 ## Evolution: Out-of-Band to In-Band
 
@@ -21,7 +21,7 @@ In the current C implementation, the allocator was redesigned to use **in-band m
 | :--- | :--- | :--- |
 | **Metadata Storage** | External `std::vector` on the system heap | Embedded `block_header_t` inside `memory_pool` |
 | **Self-Contained** | No (depends on `std::vector` allocations) | Yes (zero external heap usage) |
-| **Deallocation** | $O(N)$ linear search + $O(N \log N)$ `std::sort` in `coalesce` | $O(1)$ header lookup via pointer arithmetic ($O(N)$ total with `coalesce()`) |
+| **Deallocation** | O(N) linear search + O(N log N) `std::sort` in `coalesce` | O(1) header lookup via pointer arithmetic (O(N) total with `coalesce()`) |
 | **Memory Layout** | Contiguous payloads only | `[Header][Payload][Header][Payload]...` |
 
 ## How It Works
@@ -60,6 +60,6 @@ block_header_t*     void* (returned to user)
 ## Future Improvements
 
 -  Add **8-byte / 16-byte memory alignment** for allocated payloads.
--  Upgrade to a **doubly linked list** (or boundary tags) to achieve **O(1)** bidirectional coalescing during `deallocate`.
+-  Upgrade to a **doubly linked list** or boundary tags to achieve **O(1)** bidirectional coalescing during `deallocate`.
 -  Add **thread safety** using a `pthread_mutex_t` lock around allocator operations.
--  Implement `reallocate` and `callocate` equivalents (porting the `reallocate` logic from the original prototype).
+-  Implement `reallocate` and `callocate` equivalents by porting the `reallocate` logic from the original prototype.
